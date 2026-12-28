@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SigilRift campaign</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<main id="map" class="screen">
+  <header><img src="img/menu-logo.webp" alt="SigilRift"><h1>Rift 1: Ember<small>The Sleeping Fire</small></h1><nav><span id="total"></span><button id="deckbtn" class="flat">Deck</button><button id="story" class="flat">Journal</button><button id="rifts" class="flat">Rifts</button></nav></header>
+  <div class="world"><div class="isle" id="isle"></div></div><aside id="info"></aside><section id="chests" aria-label="Rift rewards"></section>
+</main>
+<main id="duel" class="screen" hidden>
+  <button id="leave" data-act="quit" aria-label="Leave the fight"><i></i></button>
+  <div id="phases"></div><div id="turnno"></div>
+  <section id="foe"></section><div id="foetray" aria-label="Enemy Energy"></div><div id="rule"></div>
+  <div id="foepiles" class="piles"></div>
+  <section class="row" id="foerow" aria-label="Enemy units"></section>
+  <section id="say" aria-live="polite"></section>
+  <section class="row" id="merow" aria-label="Your units"></section>
+  <section class="hand" id="hand" aria-label="Your hand"></section>
+  <div id="metray" aria-label="Your Energy"></div>
+  <section id="me"></section><div id="chips"></div>
+  <div id="mepiles" class="piles"></div>
+  <button id="end" data-act="main"></button>
+</main>
+<div id="tipline" hidden></div><button id="tip" aria-live="polite" hidden></button>
+<div id="zoom" hidden></div>
+<div id="talk" class="veil" hidden></div>
+<div id="modal" class="veil" hidden></div>
+<script src="data.js"></script><script src="rifts.js"></script><script src="help.js"></script><script src="engine.js"></script><script src="duelview.js"></script><script src="app.js"></script>
+</body></html>
