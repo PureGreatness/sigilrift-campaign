@@ -196,3 +196,10 @@ nav{display:flex;gap:8px;align-items:center}#total{display:flex;align-items:cent
   .win{padding:18px 14px}.win h2{font-size:30px}.cards>div{--w:96px}.pick img{height:90px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#knock{position:fixed;inset:0;z-index:40;pointer-events:none;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(ellipse at 50% 60%,#0b071acc,#05030ce6);animation:tip .2s}#knock[hidden]{display:none}
+#knock div{position:relative;width:min(70vw,520px);aspect-ratio:1.8}#knock i{position:absolute;left:50%;top:50%;border:4px solid #a98cf0;border-radius:50%;opacity:0;transform:translate(-50%,-50%) scale(.4);box-shadow:0 0 24px #8d6be8,inset 0 0 24px #8d6be8}
+#knock i:nth-child(1){width:30%;height:30%}#knock i:nth-child(2){width:62%;height:62%}#knock i:nth-child(3){width:96%;height:96%}#knock i.on{opacity:1;transform:translate(-50%,-50%);transition:.22s}
+#knock p{margin:0;font-size:32px;font-weight:700;color:#efe6ff;text-shadow:0 2px 8px #000}#knock.back{background:radial-gradient(ellipse at 50% 60%,#2a1a08b0,#0b0703cc)}#knock.back i{border-color:#ffd37a;box-shadow:0 0 24px #e8a040,inset 0 0 24px #e8a040}#knock.back p{color:#ffe6a8}
+#duel::after{content:"";position:absolute;inset:0;pointer-events:none;background:#080418;opacity:0;transition:opacity .5s;z-index:1}#duel.dark::after{opacity:.42}
+.dark #hand .card:not(.el) .tx,.dark #merow .kw:not(.note){visibility:hidden}

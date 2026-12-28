@@ -1,5 +1,6 @@
 // What each card does, in one plain sentence. Shown in the floating boxes.
 const HELP = {
+  'answer':'Give any other card from your hand, and draw a new one. You knock back, and the light stays on this time. It is free, and you get one before each knock.',
   'ember-element':'Use one each turn. You get 1 more Energy every turn from now on, and 1 more Ember.',
   'root-element':'Use one each turn. You get 1 more Energy every turn from now on, and 1 more Root.',
   'ember-whelp':'A cheap unit for your first turn. It hits for 2, but dies to any damage.',

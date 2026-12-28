@@ -24,7 +24,7 @@ function card(id, o = {}) {
 function zoom(node, id, why) {
   const z = $('#zoom'); if (!node) { if (!z.hidden) { z.hidden = true; bubble(); } return; }
   const words = Object.keys(WORDS).filter(w => new RegExp(`\\b${w}\\b`).test(C[id].x));
-  const u = node.dataset.u && [...g.me.board, ...g.foe.board].find(x => x.u == node.dataset.u), state = !u ? '' : u.tired ? 'Tired: it cannot attack or block until its owner’s next turn.' : g.me.board.includes(u) && g.who === 'me' && !g.attacked && !g.canAttack(u) && g.A(u) && !u.k.includes('Anchored') ? 'It can attack from your next turn.' : '';
+  const u = node.dataset.u && [...g.me.board, ...g.foe.board].find(x => x.u == node.dataset.u), state = !u ? '' : g.dark && g.me.board.includes(u) ? 'The light is out: it has no text this turn.' : u.tired ? 'Tired: it cannot attack or block until its owner’s next turn.' : g.me.board.includes(u) && g.who === 'me' && !g.attacked && !g.canAttack(u) && g.A(u) && !u.k.includes('Anchored') ? 'It can attack from your next turn.' : '';
   z.innerHTML = card(id) + `<div class="help"><p>${HELP[id]}</p>${words.length ? `<ul>${words.map(w => `<li><b>${w}:</b> ${WORDS[w]}</li>`).join('')}</ul>` : ''}${why || state ? `<p class="state">${why || state}</p>` : ''}</div>`; z.hidden = false; $('#tip').hidden = $('#tipline').hidden = true;
   const r = node.getBoundingClientRect(), h = z.offsetHeight, right = r.right + 262 < innerWidth;
   z.style.left = (right ? r.right + 10 : Math.max(6, r.left - 260)) + 'px'; z.style.top = Math.max(6, Math.min(innerHeight - h - 6, r.top - 60)) + 'px';
@@ -34,6 +34,30 @@ let held, wasHeld = false, touch = false;
 addEventListener('pointerdown', e => { wasHeld = false; touch = e.pointerType !== 'mouse'; if (!touch) return; const n = e.target.closest('#duel [data-id]'); clearTimeout(held); if (n) held = setTimeout(() => { wasHeld = true; zoom(n, n.dataset.id); }, 380); });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { clearTimeout(held); if (e.pointerType !== 'mouse') zoom(null); });
 addEventListener('contextmenu', e => { if (e.target.closest('#duel')) e.preventDefault(); });
+
+/* ---------- three knocks ---------- */
+let audio;
+function thud(at, high) {
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume();
+    const t = audio.currentTime + at, o = audio.createOscillator(), v = audio.createGain(), n = audio.createBufferSource(), f = audio.createBiquadFilter(), w = audio.createGain(), len = high ? .16 : .5;
+    o.frequency.setValueAtTime(high ? 230 : 95, t); o.frequency.exponentialRampToValueAtTime(high ? 130 : 40, t + len * .6);
+    v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(high ? .3 : .6, t + .006); v.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + len + .05);
+    const b = audio.createBuffer(1, audio.sampleRate * .08, audio.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+    n.buffer = b; f.type = 'lowpass'; f.frequency.value = high ? 1400 : 420; w.gain.value = high ? .18 : .35; n.connect(f).connect(w).connect(audio.destination); n.start(t);
+  } catch {}
+}
+// back: the player's own three knocks. Always written on screen too, never sound alone.
+async function knocks(back) {
+  const k = $('#knock'); k.className = back ? 'back' : ''; k.innerHTML = '<div><i></i><i></i><i></i></div><p></p>'; k.hidden = false;
+  for (let i = 0; i < 3; i++) {
+    if (!ALL.mute && speed === 1) { thud(0, back); if (!back) try { navigator.vibrate?.(45); } catch {} }
+    k.querySelectorAll('i')[i].className = 'on'; k.querySelector('p').textContent = back ? 'You knock back.' : ['Knock.', 'Knock. Knock.', 'Knock. Knock. Knock.'][i];
+    if (!calm && !back) for (const q of ['#duel', '#map']) $(q).animate([{ transform:'none' }, { transform:'translateY(5px)' }, { transform:'none' }], { duration:170 });
+    await wait(back ? 260 : 420);
+  }
+  await wait(450); k.hidden = true;
+}
 
 /* ---------- progress ---------- */
 const status = id => S.done.includes(id) ? 'done' : id === 'f4a' && S.choice === 'forge' || id === 'f4b' && S.choice === 'nest' ? 'shut' : id === 'f1' ? 'open'
@@ -81,6 +105,8 @@ $('#info').onclick = async e => { if (e.target.id === 'go') { const id = sel; if
 $('#deckbtn').onclick = () => { const l = deckList(), have = Object.fromEntries(l), all = [R.el, ...new Set(ORDER.flatMap(i => FIGHTS[i].cards)), R.reward];
   show(`<h2>${R.deck}</h2><p>${l.reduce((n, x) => n + x[1], 0)} of 60 cards. You start with two simple units, and each Trial adds the card it teaches. ${S.done.includes('f9') ? 'Your deck is complete and ready to play against friends.' : ''}</p>
   <div class="cards">${all.map(c => `<div class="${have[c] ? '' : 'later'}">${card(c)}${have[c] ? 'x' + have[c] : 'Later'}</div>`).join('')}</div><button class="gold" data-close>Close</button>`); };
+const sound = () => { $('#mute').textContent = ALL.mute ? 'Sound off' : 'Sound on'; };
+$('#mute').onclick = () => { ALL.mute = !ALL.mute; save(); sound(); if (!ALL.mute) thud(0); };
 $('#story').onclick = () => { const all = R.journal.filter(([id]) => !id || S.done.includes(id)), left = 9 - S.done.length;
   show(`<h2>Your journal</h2><div class="journal">${all.map(([id, n, x]) => `<article><h3>${n}${id ? `<small>${id === 'f9' ? FIGHTS[id].n : no1(id)}</small>` : ''}</h3><p>${x}</p></article>`).join('') || '<p>Your first page is still empty.</p>'}</div>${left ? '<p>Each Trial you win adds a page.</p>' : ''}<button class="gold" data-close>Close</button>`); };
 $('#rifts').onclick = async () => {
@@ -102,7 +128,8 @@ async function talk(list, f) {
     if (line[0] === 'nest' || line[0] === 'forge') { if (line[0] !== (S.choice || 'nest')) continue; line = line.slice(1); }
     if (line[0] === 'choice') { t.hidden = true; if (!S.choice) await choose(); continue; }
     if (line[0] === 'gift') { t.hidden = true; if (!S.gifts.length) await gift(); continue; }
-    if (skip) continue; t.hidden = false;
+    if (line[0] === 'gave') { if (!ALL.gave) continue; line = [line[1], line[2].replace('{card}', C[ALL.gave].n.toLowerCase())]; }
+    if (skip) continue; if (line[0] === 'knock') { t.hidden = true; await knocks(); continue; } t.hidden = false;
     if (line[0] === 'ask') { // optional questions: ask as many as you like, then move on
       const left = line[1]; if (!left.length) continue;
       t.innerHTML = `<div class="box" role="dialog"><img class="pic round" src="img/${R.face}.webp" alt=""><div><h2>Ask ${R.guide}</h2><div class="asks">${left.map((q, i) => `<button data-q="${i}">${q[0]}</button>`).join('')}</div></div><div class="acts"><button class="gold" data-q="">Move on</button></div></div>`;
@@ -156,6 +183,8 @@ async function onEvent(n, d) {
   if (n === 'morph') { draw(); move(node(d.u), [{ transform:'rotateY(90deg)' }, { transform:'none' }], 320); return wait(340); }
   if (n === 'die') { await move(node(d.u), [{ opacity:1 }, { opacity:0, transform:'scale(.6) rotate(8deg)' }], 260); return; }
   if (n === 'erupt') { D.msg = 'The rift erupts!'; draw(); if (!calm) { $('#duel').classList.add('quake'); setTimeout(() => $('#duel').classList.remove('quake'), 600); } return wait(700); }
+  if (n === 'answer') { ALL.gave = d.card.id; save(); D.msg = `You give ${C[d.card.id].n}, and you knock back.`; draw(); return knocks(true); }
+  if (n === 'knock') { D.msg = 'Three knocks...'; draw(); await knocks(); if (d.gave) { D.msg = ALL.rift === 'root' ? `From far below: “${C[d.gave].n}...?” The light stays on.` : 'Something listens. The light stays on.'; draw(); return wait(1500); } D.msg = 'The light goes out.'; $('#duel').classList.add('dark'); draw(); return wait(700); }
   if (n === 'rule') { D.msg = d.x + '.'; draw(); return wait(600); }
   if (n === 'play' && d.s === 'foe') { D.msg = `${D.f.n} plays ${C[d.card.id].n}.`; draw(); return wait(850); }
   if (n === 'attack' && d.s === 'foe') { D.msg = `${D.f.n} attacks!`; draw(); return wait(300); }
@@ -167,7 +196,7 @@ async function onEvent(n, d) {
 function tips() {
   const m = g.me, has = id => m.hand.some(c => c.id === id && !g.why(c)), once = (k, when, t) => { if (when && !D.tips.has(k)) { D.tips.add(k); D.tip = t; D.at = AT[k] ?? '#me'; if (C[D.at]) see(D.at); return true; } }, see = id => { S.seen ??= []; if (!S.seen.includes(id)) { S.seen.push(id); save(); } };
   if (g.who !== 'me' || D.guide) return; D.name = ''; const id = D.id, able = m.board.filter(u => g.canAttack(u)).length, on = x => m.board.some(u => u.id === x); D.tip = '';
-  const list = ALL.rift === 'ember' ? [
+  const list = [['knock', m.hand.some(c => c.id === 'answer'), 'It will knock after the enemy turn. Tap Answer, then give a card you do not need. You draw a new one, and the light stays on.'], ['dark', g.dark, 'The light is out. Your cards have no text this turn, and you cannot play Actions. Units can still attack and block.'], ...(ALL.rift === 'ember' ? [
     ['tired', id === 'f2' && able, 'Attacking makes a unit tired, so it cannot block. Keep one at home if you are worried.'],
     ['fox', id === 'f2' && m.board.some(u => u.id === 'cinder-fox' && g.canAttack(u)), 'If Cinder Fox damages the enemy Riftwalker, you get a Sparkling.'],
     ['jet', has('magma-jet'), 'Tap Magma Jet, then tap the unit you want to hit. Old Stump has exactly 3 life.'],
@@ -178,7 +207,7 @@ function tips() {
     ['wide', id === 'f7' && able > g.foe.board.filter(u => !u.tired).length, 'You have more attackers than it has blockers. Some will get through.'],
     ['echo', id === 'f8' && m.board.some(u => u.id === 'basalt-golem' && g.canAttack(u)), 'Basalt Golem hits twice when it attacks. The blocker only hits back once.'],
     ['fury', has('volcanos-fury') && able > 1, 'Play Volcano’s Fury before you attack: +2 attack, and the extra damage goes through blockers.'],
-    ['boom', id === 'f9' && g.turn % 3 === 0, 'The rift erupts at the end of the dragon’s turn. Small units will not survive it.']
+    ['boom', id === 'f9' && g.turn % 3 === 0, 'The rift erupts at the end of the dragon’s turn, unless you answer the knock. Small units will not survive it.']
   ] : [
     ['bloom', has('gentle-blossom') && m.life < m.start, 'Gentle Blossom heals 2 when it enters. You are hurt, so play it now.'],
     ['keep', has('gentle-blossom') && m.life === m.start && id === 'f1', 'You are not hurt yet. Gentle Blossom heals 2, so you may keep it for later.'],
@@ -192,8 +221,8 @@ function tips() {
     ['rain', has('rain-tender'), 'Play Rain Tender early. The extra Energy starts next turn and never stops.'],
     ['lure', m.board.some(u => u.id === 'showy-peacock' && g.canAttack(u)), 'Attack with Showy Peacock and your other units together. It must be blocked, so the others get through.'],
     ['full', has('full-bloom') && m.board.length > 1, 'Full Bloom gives all your units +1/+1 forever. The more units, the better.'],
-    ['grow', id === 'f9' && g.turn % 3 === 0, 'After its next turn, its whole side grows. Remove something first, if you can.']
-  ];
+    ['grow', id === 'f9' && g.turn % 3 === 0, 'After its next turn, its whole side grows, unless you answer the knock.']
+  ])];
   list.push(['scout', g.canScout() && m.max < 6, 'No Element in hand? Scout: pay 1 Energy, give up a card, and take your next Element.']);
   for (const [k, when, t] of list) if (once(k, when, t)) return;
   // Then explain each card the first time it is in your hand, the ones you can play first.
@@ -201,7 +230,7 @@ function tips() {
   if (fresh) { see(fresh.id); D.at = fresh.id; D.tip = HELP[fresh.id]; D.name = C[fresh.id].n; }
 }
 // What each short lesson points at.
-const AT = { fox:'cinder-fox', jet:'magma-jet', aff:'blazing-gryphon', rush:'blazing-gryphon', power:'.use', tort:'lava-tortoise', echo:'basalt-golem', fury:'volcanos-fury', boom:'#rule', bloom:'gentle-blossom', keep:'gentle-blossom', sprout:'grove-sprout', snail:'dew-snail', sap:'fresh-sap', larva:'leaf-larva', fly:'isle-butterfly', war:'turf-war', rain:'rain-tender', lure:'showy-peacock', full:'full-bloom', grow:'#rule', scout:'[data-act=scout]' };
+const AT = { knock:'answer', dark:'#rule', fox:'cinder-fox', jet:'magma-jet', aff:'blazing-gryphon', rush:'blazing-gryphon', power:'.use', tort:'lava-tortoise', echo:'basalt-golem', fury:'volcanos-fury', boom:'#rule', bloom:'gentle-blossom', keep:'gentle-blossom', sprout:'grove-sprout', snail:'dew-snail', sap:'fresh-sap', larva:'leaf-larva', fly:'isle-butterfly', war:'turf-war', rain:'rain-tender', lure:'showy-peacock', full:'full-bloom', grow:'#rule', scout:'[data-act=scout]' };
 // The guide's floating box: goes to the emptiest spot near what it talks about, with a line to it.
 function bubble() {
   const b = $('#tip'), line = $('#tipline'); if (!g || !D || $('#duel').hidden) { b.hidden = line.hidden = true; return; }
@@ -228,7 +257,7 @@ const aimOf = p => p === 'power' ? 'mine' : C[p.id].aim;
 function draw() {
   if (!g || !D) return; const m = g.me, f = g.foe, my = g.who === 'me' && !g.over && !D.busy, blk = !!g.pending && !D.busy, c0 = cue(), left = 3 - (g.turn - 1) % 3, foe = R.boss.replace(/^t/, 'T');
   const when = left === 1 ? 'after its next turn' : `in ${left} turns`, k = g.angry ? 2 : 1;
-  const rule = D.f.erupt ? `Eruption ${when}: ${k} damage to all units` : D.f.grow ? `Overgrowth ${when}: its units get +${k}/+1` : D.f.hot ? `Boiling ground ${when}: 1 damage to you` : '';
+  const rule = D.f.knock ? g.answered ? 'You answered. The light stays on' : g.dark ? 'The light is out: your cards have no text this turn' : `Three knocks ${when}: the light goes out${D.f.erupt ? `, ${k} damage to all units` : D.f.grow ? `, its units get +${k}/+1` : ''}` : D.f.hot ? `Boiling ground ${when}: 1 damage to you` : '';
   const look = (u, s) => { let cls = '', note = ''; const b = s === 'me' ? [...D.blocks].find(([, x]) => x === u) : null;
     if (D.pick) { const a = aimOf(D.pick), ok = a === 'any' || a === 'mine' && s === 'me' || a === 'duel' && (D.first ? s === 'foe' : s === 'me'); return { cls:u === D.first ? 'sel' : ok ? 'aim' : '', note }; }
     if (s === 'me') { if (D.atk.has(u) || D.blocker === u) cls = 'sel'; else if (my && !g.attacked && g.canAttack(u) || blk && !u.tired && !b) cls = 'ready'; if (b) note = `Blocks ${C[b[0].id].n}`; }
@@ -237,7 +266,8 @@ function draw() {
   duelView(g, { rift:R, id:ALL.rift, fight:D.f, my, look, rule, main, on:my || blk, scout:my && g.canScout() && !D.scouting, hintMain:false, idle:!D.guide && !m.hand.some(c => !g.why(c)) && (g.attacked || !m.board.some(u => g.canAttack(u))),
     phase:g.pending || D.atk.size ? 'Combat' : g.who === 'foe' ? 'Play' : !m.used && element ? 'Element' : g.attacked ? 'End' : 'Play' });
   $('#hand').style.setProperty('--n', m.hand.length);
-  $('#hand').innerHTML = m.hand.map((c, i) => { const ok = my && !g.why(c); let cls = D.pick === c ? 'sel' : D.scouting ? 'aim' : ok ? 'can' : my ? 'off' : ''; return card(c.id, { cost:C[c.id].c ? g.cost('me', c) : undefined, cls, tag:'button', attr:`style="--i:${i - (m.hand.length - 1) / 2}" data-c="${c.u}" data-id="${c.id}"` }); }).join('');
+  $('#hand').innerHTML = m.hand.map((c, i) => { const ok = my && !g.why(c); let cls = D.pick === c || D.scouting === c ? 'sel' : D.scouting ? 'aim' : ok ? 'can' : my ? 'off' : ''; return card(c.id, { cost:C[c.id].c ? g.cost('me', c) : undefined, cls, tag:'button', attr:`style="--i:${i - (m.hand.length - 1) / 2}" data-c="${c.u}" data-id="${c.id}"` }); }).join('');
+  $('#duel').classList.toggle('dark', !!g.dark);
   if (c0?.sel) $(`#duel ${c0.sel}`)?.classList.add('hint'); $('#duel').classList.toggle('guided', !!c0);
   $('#say').textContent = c0 ? (blk ? 'It attacks!' : 'Your turn.') : D.note || D.msg; bubble();
 }
@@ -248,7 +278,7 @@ async function finish() {
   const { id, f } = D; await wait(500); D.quit = true;
   if (g.over === 'won') { const now = starsFor(f, g.turn, g.me.life), old = stars(id); S.stars = { ...S.stars, [id]:now.map((x, i) => x || !!old[i]) };
     await ask(`<h2>Trial won</h2>${D.G ? `<ul class="lessons">${D.G.learned.map(x => `<li>${x}</li>`).join('')}</ul>` : `<p>${f.lesson}: learned.</p>`}<ul class="goals big">${goals(f).map((x, i) => `<li><i class="star ${now[i] ? 'on' : ''}"></i>${x}</li>`).join('')}</ul><button class="gold" data-v="1">Continue</button>`); D = null; won(id); }
-  else { const v = await ask(`<h2>Not this time</h2><p>${(ALL.rift === 'root' ? { f2:'Hold Grove Sprout back for three or four turns before it fights.', f3:'Put Fresh Sap on a unit that is already hard to kill.', f8:'Attack with Showy Peacock and the rest of your units in the same attack.', f9:'Its side grows every third turn. Save Turf War for its biggest unit.' } : { f2:'Keep one unit at home to block.', f7:'Do not run small units into the ape one by one. Wait until you have more attackers than it has blockers.', f8:'Save Volcano’s Fury for a turn with two or more attackers.', f9:'Watch the eruption count. Play small units right after it, not right before.' })[id] || 'Use an Element every turn, and trade your small units for bigger ones.'}</p><p>You only repeat this fight.</p><div class="acts"><button class="gold" data-v="1">Try again</button><button class="stone" data-v="">Back to the map</button></div>`); const alone = !D.G; D = null; if (v) start(id, alone); else { $('#duel').hidden = true; $('#tip').hidden = $('#tipline').hidden = true; $('#map').hidden = false; drawMap(); } }
+  else { const v = await ask(`<h2>Not this time</h2><p>${(ALL.rift === 'root' ? { f2:'Hold Grove Sprout back for three or four turns before it fights.', f3:'Put Fresh Sap on a unit that is already hard to kill.', f8:'Use Answer before each knock. Attack with Showy Peacock and the rest of your units in the same attack.', f9:'Use Answer before each knock, so its side does not grow. Save Turf War for its biggest unit.' } : { f2:'Keep one unit at home to block.', f7:'Do not run small units into the ape one by one. Wait until you have more attackers than it has blockers.', f8:'Use Answer before each knock, and save Volcano’s Fury for a turn with two or more attackers.', f9:'Use Answer before each knock: then there is no eruption either.' })[id] || 'Use an Element every turn, and trade your small units for bigger ones.'}</p><p>You only repeat this fight.</p><div class="acts"><button class="gold" data-v="1">Try again</button><button class="stone" data-v="">Back to the map</button></div>`); const alone = !D.G; D = null; if (v) start(id, alone); else { $('#duel').hidden = true; $('#tip').hidden = $('#tipline').hidden = true; $('#map').hidden = false; drawMap(); } }
 }
 $('#duel').onclick = async e => {
   if (!D || wasHeld) return; const act1 = e.target.closest('[data-act]')?.dataset.act, cn = e.target.closest('[data-c]'), un = e.target.closest('[data-u]');
@@ -276,8 +306,9 @@ $('#duel').onclick = async e => {
   if (act1 === 'scout') { cancel(); D.scouting = true; D.note = 'Tap the card you want to give up.'; return draw(); }
   if (cn) {
     const c = m.hand.find(x => x.u == cn.dataset.c);
-    if (D.scouting) { D.scouting = false; return act(() => g.scout(c)); }
+    if (D.scouting) { const ans = D.scouting !== true; if (c.id === 'answer') { cancel(); return draw(); } D.scouting = false; return act(() => ans ? g.answer(c) : g.scout(c)); }
     const w = g.why(c); if (w) { no(w); if (touch) zoom($(`#hand [data-c="${c.u}"]`), c.id, w); return; }
+    if (c.id === 'answer') { cancel(); D.atk = new Set(); D.scouting = c; D.note = 'Tap the card you want to give.'; return draw(); }
     if (c.id === R.el) { cancel(); return act(() => g.element(c)); }
     if (C[c.id].aim) { const same = D.pick === c; cancel(); D.pick = same ? null : c; D.note = same ? '' : { any:'Tap the unit you want to hit.', mine:'Tap the unit of yours that should grow.', duel:'Tap your unit first, then the enemy it fights.' }[C[c.id].aim]; D.atk = new Set(); return draw(); }
     cancel(); return act(() => g.play('me', c));
@@ -300,7 +331,7 @@ $('#duel').onclick = async e => {
 async function boot(d) {
   let old; try { old = JSON.parse(localStorage.getItem(KEY)); } catch {} const x = d?.ember || d?.done ? d : old;
   if (x?.ember) ALL = { ...ALL, ...x }; else if (x?.done) ALL.ember = { ...fresh(), ...x }; // saves from before Root existed
-  useRift(RIFTS[ALL.rift] ? ALL.rift : 'ember');
+  sound(); useRift(RIFTS[ALL.rift] ? ALL.rift : 'ember');
 }
 self.claude?.hot?.snapshot?.(() => ALL); self.claude?.hot?.ready ? self.claude.hot.ready(boot) : boot(self.claude?.hot?.data);
 self.__test = { get g() { return g; }, get D() { return D; }, set speed(v) { speed = v; }, get S() { return S; } };
