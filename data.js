@@ -37,7 +37,7 @@ let GIFTS = {
 // say: [who, text]. who 'o' = Odile, 'f' = the opponent, '' = narrator
 let FIGHTS = {
   f1: { n:'Stray Whelp', art:'ember-whelp', life:8, map:[87,69], par:7, next:['f2'], lesson:'Elements, Energy and your first attack', slow:1,
-    deck:['old-stump','sparkling','sparkling','sparkling'], order:true, scripted:true, cards:START,
+    deck:['old-stump','sparkling','sparkling','sparkling'], order:true, cards:START,
     before:[["", "Low Lantern is the lowest isle in the sky. Every child there knows the sound: three knocks under the floor, at night. The old people call it the settling."], ["", "This winter, Low Lantern began to sink. A hand’s width a day. The sigils that hold the isles up are going dark, and Ember was the first."], ["", "So you took a lamp and a rope, and you crossed the rift. That makes you a Riftwalker. You expected fire here. There is frost on the stone."], ["o", "You made it across. I am Odile. I beat the Trials of this rift twenty years ago. Today I only walk beside you."], ["o", "The great fire is gone. They say the Rift Dragon took it. We are going to ask."], ["f", "Grrk! Mine! My warm rock!"], ["o", "A whelp, cold and cross. A good first Trial. Do as I say, and nobody gets hurt."]],
     after:[["f", "...warm rock can be shared."], ["o", "Look at that. You used an Element, it gave you Energy, and Energy brought you a friend. Everything else grows from there."]] },
   f2: { n:'Cinder Thief', art:'cinder-fox', life:10, slow:0, one:1, skip:3, hand:2, map:[66,80], par:8, next:['f3'], bold:1, lesson:'Blocking', cards:['cinder-fox','sparkwing'], 
@@ -68,7 +68,7 @@ let FIGHTS = {
     after:[['f','Fine! Go! You will see. It does not even fight back. It just curls up around something.'],['o','Around something?']] },
   f7: { n:'The Lone Ape', art:'magma-ape', life:16, slow:1, one:1, skip:3, hand:3, map:[56,40], par:7, next:['f8'], lesson:'Go wide: more attackers than blockers', cards:['ember-flock'],
     rule:'Starts with a Magma Ape in play.', units:['magma-ape'], deck:['old-stump','magma-ape','guardian-badger','magma-jet','old-stump','magma-ape','guardian-badger'], 
-    before:[['f','HRAAAH!'],['o','One giant can only block one attacker. Ember Flock gives you two more. Count its blockers, then bring more than that.']],
+    before:[['f','HRAAAH!'],['o','You know the basics now. From here on, you decide. I will only speak up when something is new.'],['o','One giant can only block one attacker. Ember Flock gives you two more. Count its blockers, then bring more than that.']],
     after:[["o", "It was guarding the pass. From us, I thought. But it was facing the other way: into the rift."], ["o", "Twenty years ago it let me through without a fight. It must have thought I had come to help."]] },
   f8: { n:'The Shell Gate', art:'giant-armadillo', life:18, slow:1, one:1, skip:3, hand:2, map:[84,41], par:7, next:['f9'], lesson:'Echo and Penetration', cards:['basalt-golem','volcanos-fury'],
     rule:'Starts with two Old Stumps in play.', units:['old-stump','old-stump'], deck:['guardian-badger','old-stump','giant-armadillo','guardian-badger','magma-jet','giant-armadillo'], 

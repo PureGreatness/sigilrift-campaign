@@ -55,7 +55,7 @@ const ROOT_FIGHTS = {
     after:[['f','Ow. Fine. The big one is up at the old tree. It cries while it cuts. Did you know that?']] },
   f7: { n:'Sleeping Giant', art:'moss-giant', life:22, slow:1, one:1, skip:0, hand:3, map:[73,43], par:10, next:['f8'], lesson:'More Energy, bigger units', cards:['rain-tender','moss-giant'],
     deck:['old-stump','guardian-badger','moss-giant','old-stump','grove-shepherd','moss-giant','guardian-badger'],
-    before:[['f','Five... more... centuries...'],['o','It is slow, but it is huge. So be huge first. Rain Tender gives you 1 more Energy every turn, and Moss Giant arrives early.']],
+    before:[['f','Five... more... centuries...'],['o','You know this forest now. From here on, you decide, and I will only help when something is new.'],['o','It is slow, but it is huge. So be huge first. Rain Tender gives you 1 more Energy every turn, and Moss Giant arrives early.']],
     after:[["f", "My roots itched. Something was climbing them. The Behemoth cut. The itch stopped."], ["o", "...It was not breaking the forest. It was cutting something off."]] },
   f8: { n:'Proud Peacock', art:'showy-peacock', life:18, slow:1, one:1, skip:4, hand:3, map:[85,18], par:9, next:['f9'], lesson:'Lure: decide who has to block', cards:['showy-peacock','full-bloom'],
     rule:'Starts with two Old Stumps in play.', units:['old-stump','old-stump'], deck:['guardian-badger','showy-peacock','gentle-blossom','grove-shepherd','showy-peacock','guardian-badger'],

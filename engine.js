@@ -14,6 +14,7 @@ class Duel {
     for (const id of f.units || []) this.foe.board.push(this.unit(id));
     for (const id of o.units || []) this.me.board.push(Object.assign(this.unit(id), { fresh:false }));
     if (this.gifts.includes('well')) this.me.max = this.me.energy = 1;
+    Object.assign(this.me, o.start);
   }
   shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   // The first five cards always hold two or three Elements, so nobody loses a lesson to a bad draw.
@@ -133,7 +134,7 @@ class Duel {
       if (blocks.has(a)) continue;
       const worth = b => { const kills = this.A(b) >= a.hp, dies = this.A(a) * (this.has(a, 'Echo') ? 2 : 1) >= b.hp; const v = u => this.A(u) + u.hp; return (kills ? v(a) : 0) - (dies ? v(b) : 0) + (this.A(b) === 0 ? 1.5 : 0) + (!dies ? 1 : 0); };
       const best = free.filter(b => this.canBlock(a, b)).map(b => [worth(b), b]).sort((x, y) => y[0] - x[0])[0]; if (!best) continue;
-      if (best[0] > 0 || coming >= this.foe.life) { blocks.set(a, best[1]); free.splice(free.indexOf(best[1]), 1); coming -= this.A(a); }
+      if (best[0] > 0 || this.fight.wall || coming >= this.foe.life) { blocks.set(a, best[1]); free.splice(free.indexOf(best[1]), 1); coming -= this.A(a); }
     }
     return blocks;
   }
@@ -161,7 +162,7 @@ class Duel {
   foeAttackers() {
     const able = this.foe.board.filter(u => this.canAttack(u)), wall = this.me.board.filter(u => !u.tired);
     if (able.map(u => this.A(u)).sort((a, b) => a - b).slice(0, Math.max(0, able.length - wall.length)).reduce((a, b) => a + b, 0) >= this.me.life) return able;
-    return able.filter(a => { const v = u => this.A(u) + u.hp; const bad = wall.filter(b => this.A(b) >= a.hp && (this.A(a) < b.hp || v(b) < v(a))); return !bad.length || (this.fight.bold ? true : able.length > wall.length + 1); });
+    return able.filter(a => { const v = u => this.A(u) + u.hp; const bad = wall.filter(b => this.A(b) >= a.hp && (this.A(a) < b.hp || v(b) < v(a))); return !bad.length || (this.fight.bold && this.turn >= this.fight.bold ? true : able.length > wall.length + 1); });
   }
   async block(blocks) { const l = this.pending; this.pending = null; await this.on('blocks', { s:'me', blocks }); await this.fightOut('foe', l, blocks); if (!this.over) await this.foeEnd(); }
   async foeEnd() {
